@@ -37,8 +37,10 @@ export function updateWebsiteTemplate(websiteId: string, templateId: string): Pr
 export interface WebsiteIdentityPayload {
   name: string;
   tagline: string | null;
+  description: string | null;
   logo_url: string | null;
   login_background_url: string | null;
+  favicon_url: string | null;
   whatsapp: string | null;
   phone: string | null;
   email: string | null;
