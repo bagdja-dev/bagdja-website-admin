@@ -2,12 +2,30 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchWebsiteAnalytics, type WebsiteAnalyticsOverview } from '@/studio/api/analytics';
+import {
+  fetchWebsiteAnalytics,
+  fetchWebsiteRecentVisits,
+  type AnalyticsTraffic,
+  type WebsiteAnalyticsOverview,
+  type WebsiteAnalyticsRecentVisits,
+  type WebsiteAnalyticsVisit,
+} from '@/studio/api/analytics';
 import { errorMessage } from '@/studio/api/client';
-import { useActiveWebsiteId } from '@/studio/stores/website-store';
+import { hasMinRole } from '@/studio/lib/roles';
+import { buildTenantWebUrl } from '@/studio/lib/template-preview';
+import { useActiveRole, useActiveWebsite, useActiveWebsiteId } from '@/studio/stores/website-store';
 
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
+
+const TRAFFIC_OPTIONS: Array<{ value: AnalyticsTraffic; label: string }> = [
+  { value: 'organic', label: 'Organik' },
+  { value: 'internal', label: 'Internal' },
+  { value: 'all', label: 'Semua' },
+];
+/** Sama dengan TEAM_DEVICE_PARAM di renderer (components/website-analytics-tracker.tsx). */
+const TEAM_DEVICE_PARAM = 'bagdja_team_device';
+const TIME_FORMAT = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const NUMBER_FORMAT = new Intl.NumberFormat('id-ID');
 const DATE_FORMAT = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
@@ -42,9 +60,144 @@ function RankingList({ title, empty, rows }: { title: string; empty: string; row
   );
 }
 
+function teamDeviceUrl(origin: string, mark: boolean): string {
+  const url = new URL(origin);
+  url.searchParams.set(TEAM_DEVICE_PARAM, mark ? '1' : '0');
+  return url.toString();
+}
+
+function VisitBadge({ visit }: { visit: WebsiteAnalyticsVisit }) {
+  if (visit.internalDevice) {
+    return <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-semibold text-warning-700">Perangkat tim</span>;
+  }
+  if (visit.yourNetwork) {
+    return <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-xs font-semibold text-secondary-700">Jaringan Anda</span>;
+  }
+  return <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">Organik</span>;
+}
+
+/** Penanda perangkat tim + rincian trafik internal/organik. */
+function InternalTrafficPanel({ data, origins }: { data: WebsiteAnalyticsOverview | null; origins: Array<{ label: string; url: string }> }) {
+  const split = data?.trafficSplit;
+  return (
+    <section className="rounded-2xl border border-default-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="max-w-2xl">
+          <h2 className="text-base font-bold text-foreground">Kunjungan tim vs organik</h2>
+          <p className="mt-1 text-sm text-default-500">
+            Kunjungan dihitung <strong>internal</strong> bila datang dari perangkat yang ditandai sebagai perangkat tim, atau dari jaringan yang sama
+            dengan yang Anda pakai sekarang{data?.viewer.ipMasked ? ` (${data.viewer.ipMasked})` : ''}. Sisanya <strong>organik</strong>.
+          </p>
+          {data && !data.viewer.networkMatching && (
+            <p className="mt-2 rounded-lg bg-warning-50 px-3 py-2 text-xs text-warning-700">
+              Pencocokan jaringan belum aktif di server. Saat ini hanya penanda perangkat tim yang dipakai.
+            </p>
+          )}
+        </div>
+        {split && (
+          <dl className="grid shrink-0 grid-cols-3 gap-3 text-center">
+            <div className="rounded-xl bg-success-50 px-3 py-2">
+              <dt className="text-xs text-success-700">Organik</dt>
+              <dd className="text-lg font-bold tabular-nums text-success-800">{NUMBER_FORMAT.format(split.organic)}</dd>
+            </div>
+            <div className="rounded-xl bg-warning-50 px-3 py-2">
+              <dt className="text-xs text-warning-700">Perangkat tim</dt>
+              <dd className="text-lg font-bold tabular-nums text-warning-800">{NUMBER_FORMAT.format(split.internalDevice)}</dd>
+            </div>
+            <div className="rounded-xl bg-secondary-50 px-3 py-2">
+              <dt className="text-xs text-secondary-700">Jaringan Anda</dt>
+              <dd className="text-lg font-bold tabular-nums text-secondary-800">{NUMBER_FORMAT.format(split.internalNetwork)}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+
+      <div className="mt-5 border-t border-default-100 pt-4">
+        <p className="text-sm font-semibold text-default-700">Tandai perangkat ini sebagai perangkat tim</p>
+        <p className="mt-1 text-xs text-default-500">
+          Buka tautan di bawah sekali di setiap HP, laptop, dan browser yang Anda pakai untuk membuka website. Kunjungan dari browser itu
+          akan selalu dihitung internal, di jaringan mana pun. Penanda disimpan per alamat website.
+        </p>
+        <div className="mt-3 flex flex-col gap-2">
+          {origins.map((origin) => (
+            <div key={origin.url} className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 truncate text-xs text-default-600">{origin.label}</span>
+              <a
+                href={teamDeviceUrl(origin.url, true)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              >
+                Tandai perangkat ini
+              </a>
+              <a
+                href={teamDeviceUrl(origin.url, false)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-default-200 px-3 py-1.5 text-xs font-semibold text-default-600 hover:bg-default-100"
+              >
+                Hapus tanda
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function RecentVisits({ data, loading, error }: { data: WebsiteAnalyticsRecentVisits | null; loading: boolean; error: string | null }) {
+  return (
+    <section className="rounded-2xl border border-default-200 bg-white p-5 shadow-sm">
+      <h2 className="text-base font-bold text-foreground">Kunjungan terbaru</h2>
+      <p className="mt-1 text-xs text-default-500">
+        50 kunjungan halaman terakhir. IP ditampilkan tersamar. Kunjungan sebelum fitur ini aktif tidak punya data IP.
+      </p>
+      {error ? (
+        <p className="mt-4 text-sm text-danger-600">{error}</p>
+      ) : loading ? (
+        <p className="py-8 text-center text-sm text-default-500">Memuat kunjungan…</p>
+      ) : data?.visits.length ? (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="text-xs uppercase tracking-wide text-default-500">
+              <tr>
+                <th className="py-2 pr-3 font-semibold">Waktu</th>
+                <th className="py-2 pr-3 font-semibold">Halaman</th>
+                <th className="py-2 pr-3 font-semibold">Sumber</th>
+                <th className="py-2 pr-3 font-semibold">IP</th>
+                <th className="py-2 font-semibold">Jenis</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-default-100">
+              {data.visits.map((visit, index) => (
+                <tr key={`${visit.createdAt}-${index}`}>
+                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-default-600">{TIME_FORMAT.format(new Date(visit.createdAt))}</td>
+                  <td className="max-w-[220px] truncate py-2 pr-3 text-default-700" title={visit.pagePath}>{visit.pagePath}</td>
+                  <td className="py-2 pr-3 text-default-600">{visit.source}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 font-mono text-xs text-default-600">{visit.ipMasked ?? '—'}</td>
+                  <td className="py-2"><VisitBadge visit={visit} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="py-8 text-center text-sm text-default-500">Belum ada kunjungan yang tercatat.</p>
+      )}
+    </section>
+  );
+}
+
 export default function AnalyticsPage() {
   const websiteId = useActiveWebsiteId();
+  const website = useActiveWebsite()?.website ?? null;
+  const canSeeVisits = hasMinRole(useActiveRole(), 'admin');
   const [period, setPeriod] = useState<Period>(7);
+  const [traffic, setTraffic] = useState<AnalyticsTraffic>('organic');
+  const [visits, setVisits] = useState<WebsiteAnalyticsRecentVisits | null>(null);
+  const [visitsLoading, setVisitsLoading] = useState(false);
+  const [visitsError, setVisitsError] = useState<string | null>(null);
   const [data, setData] = useState<WebsiteAnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +213,7 @@ export default function AnalyticsPage() {
     setLoading(true);
     setError(null);
     try {
-      const overview = await fetchWebsiteAnalytics(websiteId, period);
+      const overview = await fetchWebsiteAnalytics(websiteId, period, traffic);
       if (sequence === requestSequence.current) setData(overview);
     } catch (loadError) {
       if (sequence === requestSequence.current) {
@@ -69,7 +222,37 @@ export default function AnalyticsPage() {
     } finally {
       if (sequence === requestSequence.current) setLoading(false);
     }
-  }, [period, websiteId]);
+  }, [period, traffic, websiteId]);
+
+  const loadVisits = useCallback(async () => {
+    if (!websiteId || !canSeeVisits) {
+      setVisits(null);
+      return;
+    }
+    setVisitsLoading(true);
+    setVisitsError(null);
+    try {
+      setVisits(await fetchWebsiteRecentVisits(websiteId));
+    } catch (loadError) {
+      setVisitsError(errorMessage(loadError, 'Gagal memuat kunjungan terbaru.'));
+    } finally {
+      setVisitsLoading(false);
+    }
+  }, [canSeeVisits, websiteId]);
+
+  useEffect(() => {
+    void loadVisits();
+  }, [loadVisits]);
+
+  const origins: Array<{ label: string; url: string }> = [];
+  if (website) {
+    const platformUrl = buildTenantWebUrl(website.slug);
+    origins.push({ label: platformUrl.replace(/^https?:\/\//, ''), url: platformUrl });
+    if (website.domain && website.domain_verified_at) {
+      const domain = website.domain.trim().toLowerCase();
+      origins.push({ label: domain, url: `https://${domain}` });
+    }
+  }
 
   useEffect(() => {
     void load();
@@ -86,21 +269,36 @@ export default function AnalyticsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Statistik Website</h1>
           <p className="mt-1 max-w-2xl text-sm text-default-500">
-            Pantau kunjungan, halaman populer, sumber trafik, dan klik tombol penting.
+            Pantau kunjungan, halaman populer, sumber trafik, dan klik tombol penting. Kunjungan tim dipisahkan dari pengunjung organik.
           </p>
         </div>
-        <div className="flex self-start rounded-xl border border-default-200 bg-white p-1" aria-label="Rentang statistik">
-          {PERIODS.map((days) => (
-            <button
-              key={days}
-              type="button"
-              onClick={() => setPeriod(days)}
-              aria-pressed={period === days}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${period === days ? 'bg-primary text-white' : 'text-default-600 hover:bg-default-100'}`}
-            >
-              {days} hari
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2 self-start">
+          <div className="flex rounded-xl border border-default-200 bg-white p-1" aria-label="Jenis trafik">
+            {TRAFFIC_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setTraffic(option.value)}
+                aria-pressed={traffic === option.value}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${traffic === option.value ? 'bg-primary text-white' : 'text-default-600 hover:bg-default-100'}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex rounded-xl border border-default-200 bg-white p-1" aria-label="Rentang statistik">
+            {PERIODS.map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setPeriod(days)}
+                aria-pressed={period === days}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${period === days ? 'bg-primary text-white' : 'text-default-600 hover:bg-default-100'}`}
+              >
+                {days} hari
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -111,6 +309,8 @@ export default function AnalyticsPage() {
         </section>
       ) : (
         <>
+          <InternalTrafficPanel data={data} origins={origins} />
+
           <section className="grid gap-3 sm:grid-cols-3">
             <SummaryCard label="Kunjungan halaman" value={data?.summary.pageViews ?? 0} note={`Total ${period} hari terakhir`} />
             <SummaryCard label="Pengunjung unik (perkiraan)" value={data?.summary.uniqueVisitors ?? 0} note="Dihitung dari ID sesi sementara" />
@@ -157,8 +357,12 @@ export default function AnalyticsPage() {
             <RankingList title="Klik CTA terbanyak" empty="Belum ada klik CTA yang tercatat." rows={data?.topCtas ?? []} />
           </section>
 
+          {canSeeVisits && <RecentVisits data={visits} loading={visitsLoading} error={visitsError} />}
+
           <p className="text-xs leading-relaxed text-default-400">
-            Statistik memakai ID sesi acak sementara. Kami tidak menyimpan alamat IP atau user-agent. Pengunjung yang memblokir penyimpanan browser mungkin dihitung sebagai beberapa sesi.
+            Statistik memakai ID sesi acak sementara. Alamat IP lengkap dan user-agent tidak disimpan: yang disimpan hanya IP tersamar (mis. 103.21.xxx.xxx)
+            dan sidik jaringan terenkripsi untuk memisahkan kunjungan tim dari organik. Data dihapus otomatis setelah 180 hari. Pengunjung yang memblokir
+            penyimpanan browser mungkin dihitung sebagai beberapa sesi.
           </p>
         </>
       )}
