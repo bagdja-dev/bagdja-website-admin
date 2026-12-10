@@ -25,6 +25,9 @@ const TRAFFIC_OPTIONS: Array<{ value: AnalyticsTraffic; label: string }> = [
 ];
 /** Sama dengan TEAM_DEVICE_PARAM di renderer (components/website-analytics-tracker.tsx). */
 const TEAM_DEVICE_PARAM = 'bagdja_team_device';
+/** Pesan balasan dari popup penanda. Sama dengan TEAM_DEVICE_MESSAGE di renderer. */
+const TEAM_DEVICE_MESSAGE = 'bagdja:team-device';
+const TEAM_DEVICE_POPUP_FEATURES = 'popup,width=480,height=360';
 const TIME_FORMAT = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const NUMBER_FORMAT = new Intl.NumberFormat('id-ID');
@@ -76,9 +79,58 @@ function VisitBadge({ visit }: { visit: WebsiteAnalyticsVisit }) {
   return <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">Organik</span>;
 }
 
+type TeamDeviceStatus = 'pending' | 'marked' | 'unmarked' | 'blocked';
+
+const TEAM_DEVICE_STATUS_TEXT: Record<TeamDeviceStatus, string> = {
+  pending: 'Menunggu jendela website…',
+  marked: 'Perangkat ini ditandai ✓',
+  unmarked: 'Tanda dihapus ✓',
+  blocked: 'Browser memblokir penyimpanan lokal di website ini.',
+};
+
+function isTeamDeviceMessage(value: unknown): value is { type: string; value: '1' | '0'; ok: boolean } {
+  if (!value || typeof value !== 'object') return false;
+  const message = value as Record<string, unknown>;
+  return message.type === TEAM_DEVICE_MESSAGE && (message.value === '1' || message.value === '0') && typeof message.ok === 'boolean';
+}
+
+/**
+ * Penanda disimpan di localStorage domain website, jadi website harus dibuka di browser ini. Dibuka sebagai
+ * popup kecil yang menutup sendiri setelah mengabari Studio lewat postMessage.
+ */
+function useTeamDeviceMarker(origins: Array<{ label: string; url: string }>) {
+  const [statuses, setStatuses] = useState<Record<string, TeamDeviceStatus>>({});
+  const originKeys = origins.map((origin) => new URL(origin.url).origin).join('|');
+
+  useEffect(() => {
+    const allowed = new Set(originKeys.split('|').filter(Boolean));
+    const onMessage = (event: MessageEvent) => {
+      if (!allowed.has(event.origin) || !isTeamDeviceMessage(event.data)) return;
+      const status: TeamDeviceStatus = !event.data.ok ? 'blocked' : event.data.value === '1' ? 'marked' : 'unmarked';
+      setStatuses((current) => ({ ...current, [event.origin]: status }));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [originKeys]);
+
+  const open = useCallback((originUrl: string, mark: boolean) => {
+    const url = teamDeviceUrl(originUrl, mark);
+    const popup = window.open(url, 'bagdja-team-device', TEAM_DEVICE_POPUP_FEATURES);
+    if (!popup) {
+      // Popup diblokir: tetap bisa lewat tab baru, website menampilkan pemberitahuannya sendiri.
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setStatuses((current) => ({ ...current, [new URL(originUrl).origin]: 'pending' }));
+  }, []);
+
+  return { statuses, open };
+}
+
 /** Penanda perangkat tim + rincian trafik internal/organik. */
 function InternalTrafficPanel({ data, origins }: { data: WebsiteAnalyticsOverview | null; origins: Array<{ label: string; url: string }> }) {
   const split = data?.trafficSplit;
+  const { statuses, open: openTeamDevice } = useTeamDeviceMarker(origins);
   return (
     <section className="rounded-2xl border border-default-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -115,31 +167,41 @@ function InternalTrafficPanel({ data, origins }: { data: WebsiteAnalyticsOvervie
       <div className="mt-5 border-t border-default-100 pt-4">
         <p className="text-sm font-semibold text-default-700">Tandai perangkat ini sebagai perangkat tim</p>
         <p className="mt-1 text-xs text-default-500">
-          Buka tautan di bawah sekali di setiap HP, laptop, dan browser yang Anda pakai untuk membuka website. Kunjungan dari browser itu
-          akan selalu dihitung internal, di jaringan mana pun. Penanda disimpan per alamat website.
+          Klik sekali di setiap HP, laptop, dan browser yang Anda pakai untuk membuka website. Jendela kecil website akan terbuka sebentar
+          lalu menutup sendiri. Kunjungan dari browser itu akan selalu dihitung internal, di jaringan mana pun. Penanda disimpan per alamat
+          website.
         </p>
         <div className="mt-3 flex flex-col gap-2">
-          {origins.map((origin) => (
-            <div key={origin.url} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 truncate text-xs text-default-600">{origin.label}</span>
-              <a
-                href={teamDeviceUrl(origin.url, true)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-              >
-                Tandai perangkat ini
-              </a>
-              <a
-                href={teamDeviceUrl(origin.url, false)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-default-200 px-3 py-1.5 text-xs font-semibold text-default-600 hover:bg-default-100"
-              >
-                Hapus tanda
-              </a>
-            </div>
-          ))}
+          {origins.map((origin) => {
+            const status = statuses[new URL(origin.url).origin];
+            return (
+              <div key={origin.url} className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 truncate text-xs text-default-600">{origin.label}</span>
+                <button
+                  type="button"
+                  onClick={() => openTeamDevice(origin.url, true)}
+                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  Tandai perangkat ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTeamDevice(origin.url, false)}
+                  className="rounded-lg border border-default-200 px-3 py-1.5 text-xs font-semibold text-default-600 hover:bg-default-100"
+                >
+                  Hapus tanda
+                </button>
+                {status && (
+                  <span
+                    role="status"
+                    className={`text-xs ${status === 'blocked' ? 'text-danger-600' : status === 'pending' ? 'text-default-400' : 'text-success-700'}`}
+                  >
+                    {TEAM_DEVICE_STATUS_TEXT[status]}
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
