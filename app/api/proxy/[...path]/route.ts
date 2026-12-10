@@ -4,6 +4,15 @@ import { backendFetch } from '../../../lib/backend-api';
 
 type RouteContext = { params: { path: string[] } };
 
+/**
+ * IP pengguna Studio dari reverse proxy di depan admin, diteruskan ke API sebagai `X-Bagdja-Client-Ip`.
+ * Dipakai statistik website untuk menandai kunjungan dari "jaringan Anda saat ini" (HMAC, tidak disimpan).
+ */
+function clientIp(request: NextRequest): string | null {
+  const candidate = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip')?.trim() || request.ip;
+  return candidate && candidate.length <= 64 && /^[0-9a-fA-F:.[\]]+$/.test(candidate) ? candidate : null;
+}
+
 function buildPath(segments: string[], searchParams: URLSearchParams): string {
   const path = '/' + segments.join('/');
   const qs = searchParams.toString();
@@ -15,9 +24,13 @@ async function proxyRequest(request: NextRequest, context: RouteContext) {
   const method = request.method;
   const idempotencyKey = request.headers.get('idempotency-key');
 
+  const ip = clientIp(request);
+  const headers: Record<string, string> = {};
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  if (ip) headers['X-Bagdja-Client-Ip'] = ip;
   const options: RequestInit = {
     method,
-    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    headers: Object.keys(headers).length > 0 ? headers : undefined,
   };
 
   if (method !== 'GET' && method !== 'HEAD') {
