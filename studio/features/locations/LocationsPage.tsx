@@ -26,6 +26,7 @@ import { useConfirm } from '@/studio/ui/primitives/ConfirmDialog';
 import { notify } from '@/studio/ui/primitives/Toast';
 
 import { EditLocationDrawer } from './EditLocationDrawer';
+import { useAiKnowledgeSync } from '@/studio/features/ai-assistant/use-ai-knowledge-sync';
 
 const TYPE_LABELS: Record<string, string> = {
   branch: 'Cabang',
@@ -196,6 +197,7 @@ export function LocationsPage() {
     setEditing(null);
   }, [editing, list, websiteId]);
 
+  const aiSync = useAiKnowledgeSync('locations');
   const primaryAction: PrimaryAction = {
     label: 'Tambah lokasi',
     icon: 'plus',
@@ -213,6 +215,7 @@ export function LocationsPage() {
         getRowLabel={(row) => row.name}
         itemNoun="lokasi"
         primaryAction={primaryAction}
+        secondaryActions={aiSync.action ? [aiSync.action] : []}
         searchPlaceholder="Cari nama, alamat, atau area pengiriman..."
         emptyState={{ title: 'Belum ada lokasi', description: 'Tambahkan lokasi pertama untuk mengatur cabang dan titik layanan.' }}
       />
@@ -226,6 +229,7 @@ export function LocationsPage() {
         onSave={handleSave}
       />
       {dialog}
+      {aiSync.dialog}
     </div>
   );
 }

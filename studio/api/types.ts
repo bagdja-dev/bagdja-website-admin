@@ -33,6 +33,7 @@ export type ModuleKey =
   | 'locations'
   | 'vendors'
   | 'customer_chat'
+  | 'ai_assistant'
   | 'faq'
   | 'blog'
   | 'android_app'

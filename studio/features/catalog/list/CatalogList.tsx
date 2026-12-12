@@ -30,6 +30,7 @@ import { ChangeCategoryDialog } from './ChangeCategoryDialog';
 import { SampleDataBanner } from './SampleDataBanner';
 import { TypePickerDialog } from './TypePickerDialog';
 import { useCatalogList } from './use-catalog-list';
+import { AiKnowledgeSyncButton } from '@/studio/features/ai-assistant/use-ai-knowledge-sync';
 
 const PRIMARY_BTN =
   'inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-bold text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
@@ -168,6 +169,7 @@ export function CatalogList() {
                 <Icon name="folder" size={16} />
                 Kategori
               </Link>
+              {list.totalCount > 0 && <AiKnowledgeSyncButton module="products" className={OUTLINE_BTN} />}
               {canEdit && addButton(`hidden md:inline-flex ${PRIMARY_BTN}`)}
             </>
           )

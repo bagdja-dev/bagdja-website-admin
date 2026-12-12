@@ -9,6 +9,7 @@ import { hasMinRole } from '@/studio/lib/roles';
 import { useActiveRole, useActiveWebsite, useWebsiteStore } from '@/studio/stores/website-store';
 
 import { SOCIAL_FIELDS, useIdentityEditor } from './use-identity-editor';
+import { AiKnowledgeSyncButton } from '@/studio/features/ai-assistant/use-ai-knowledge-sync';
 
 const INPUT_CLASSES = { label: 'font-semibold text-default-700' } as const;
 const DESCRIPTION_MAX = 500;
@@ -82,9 +83,15 @@ export function IdentityEditor() {
             <h2 className="text-lg font-bold text-foreground">Identitas</h2>
             <p className="mt-1 text-sm text-default-600">Nama, logo, dan kontak bisnis yang tampil di website dan footer.</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <AiKnowledgeSyncButton
+            module="company_profile"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-default-300 bg-white px-3.5 text-sm font-semibold text-foreground hover:bg-default-50 disabled:opacity-60"
+          />
           <Button color="primary" isDisabled={readOnly || !form.isDirty || form.saving || form.logoUploading || form.loginBackgroundUploading || form.faviconUploading} isLoading={form.saving} onPress={() => void form.save()}>
             Simpan perubahan
           </Button>
+          </div>
         </div>
         {readOnly && (
           <p className="mt-3 rounded-[10px] bg-warning-50 px-3 py-2 text-xs text-warning-700">

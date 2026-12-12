@@ -20,6 +20,7 @@ export const STUDIO_ROUTE_MODULES: ReadonlyArray<{ prefix: string; module: Modul
   { prefix: '/studio/events', module: 'events' },
   { prefix: '/studio/flows', module: 'fulfillment' },
   { prefix: '/studio/inbox', module: 'customer_chat' },
+  { prefix: '/studio/ai-assistant', module: 'ai_assistant' },
   { prefix: '/studio/appointments', module: 'appointments' },
   { prefix: '/studio/rentals', module: 'rental' },
   { prefix: '/studio/tickets', module: 'ticketing' },

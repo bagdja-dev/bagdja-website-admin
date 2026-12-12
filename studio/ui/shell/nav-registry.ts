@@ -88,6 +88,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Komunikasi',
     items: [
       { id: 'inbox', label: 'Inbox Chat', icon: 'customer_chat', module: 'customer_chat', href: '/studio/inbox' },
+      { id: 'ai-assistant', label: 'Asisten AI', icon: 'ai_assistant', module: 'ai_assistant', minRole: 'editor', href: '/studio/ai-assistant' },
     ],
   },
   {

@@ -12,6 +12,7 @@ import { useConfirm } from '@/studio/ui/primitives/ConfirmDialog';
 import type { RowSelection } from '@/studio/ui/data-list/use-row-selection';
 
 import { CATEGORY_OPTIONS, STATUS_OPTIONS } from './constants';
+import { useAiKnowledgeSync } from '@/studio/features/ai-assistant/use-ai-knowledge-sync';
 
 export interface FAQRow extends WebsiteFaq {}
 
@@ -251,6 +252,7 @@ export function useFAQList() {
 export function FAQPageContent() {
   const { list, columns, bulkActions, primaryAction, handleReorderSave, onSaveDraft, drawerOpen, editingRow, setDrawerOpen, setEditingRow, confirmDialog } =
     useFAQList();
+  const aiSync = useAiKnowledgeSync('faqs');
 
   const canReorder = list.totalCount > 1;
 
@@ -264,7 +266,7 @@ export function FAQPageContent() {
         getRowLabel={(row) => row.question}
         itemNoun="FAQ"
         primaryAction={primaryAction}
-        secondaryActions={[]}
+        secondaryActions={aiSync.action ? [aiSync.action] : []}
         bulkActions={bulkActions}
         reorder={canReorder ? { minRole: 'editor', onSave: handleReorderSave } : undefined}
         searchPlaceholder="Cari pertanyaan atau jawaban…"
@@ -284,6 +286,7 @@ export function FAQPageContent() {
         row={editingRow}
       />
       {confirmDialog}
+      {aiSync.dialog}
     </div>
   );
 }

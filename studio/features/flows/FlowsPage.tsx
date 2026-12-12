@@ -23,6 +23,7 @@ import {
 } from '@/studio/ui/data-list';
 import { useConfirm } from '@/studio/ui/primitives/ConfirmDialog';
 import { notify } from '@/studio/ui/primitives/Toast';
+import { useAiKnowledgeSync } from '@/studio/features/ai-assistant/use-ai-knowledge-sync';
 
 function sortedSteps(flow: FulfillmentFlow) {
   return [...flow.steps].sort((a, b) => a.sequence - b.sequence);
@@ -153,6 +154,7 @@ export function FlowsPage() {
     [handleDelete, handleToggle, openEdit],
   );
 
+  const aiSync = useAiKnowledgeSync('fulfillment_flows');
   const primaryAction: PrimaryAction = {
     label: 'Tambah flow',
     icon: 'plus',
@@ -170,10 +172,12 @@ export function FlowsPage() {
         getRowLabel={(flow) => flow.name}
         itemNoun="flow"
         primaryAction={primaryAction}
+        secondaryActions={aiSync.action ? [aiSync.action] : []}
         searchPlaceholder="Cari nama atau deskripsi flow..."
         emptyState={{ title: 'Belum ada Master Flow', description: 'Buat flow untuk mengatur tahapan layanan atau pengiriman produk.' }}
       />
       {dialog}
+      {aiSync.dialog}
     </div>
   );
 }
