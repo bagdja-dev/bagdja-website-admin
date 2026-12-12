@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 
+import { KnowledgeWidget } from '@/components/knowledge-widget';
 import { STUDIO_THEME_NAME } from '@/studio/theme/studio-theme';
-import { StudioHelpWidget } from '@/studio/ui/StudioHelpWidget';
 import { StudioRoot } from '@/studio/ui/StudioRoot';
 import '@/studio/theme/studio.generated.css';
 
@@ -26,7 +26,7 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
     <div className={`${STUDIO_THEME_NAME} ${studioFont.className}`}>
       <div className="min-h-screen bg-background text-foreground">
         <StudioRoot bodyClassName={studioFont.className}>{children}</StudioRoot>
-        <StudioHelpWidget />
+        <KnowledgeWidget />
       </div>
     </div>
   );

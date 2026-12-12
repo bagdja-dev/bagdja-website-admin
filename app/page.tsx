@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { KnowledgeWidget } from '@/components/knowledge-widget';
 import { LandingNavbar } from './components/landing-navbar';
 import { PublicPricingSection } from './components/public-pricing-section';
 
@@ -9,6 +10,7 @@ type IconName =
   | 'cart'
   | 'orders'
   | 'chat'
+  | 'assistant'
   | 'team'
   | 'domain'
   | 'android'
@@ -52,6 +54,13 @@ const activeFeatures = [
     title: 'Percakapan pelanggan dalam satu ruang kerja',
     description:
       'Tanggapi percakapan pelanggan dari Inbox Bagdja Studio dan hubungkan pekerjaan tim dengan konteks bisnis.',
+  },
+  {
+    icon: 'assistant',
+    eyebrow: 'Asisten AI',
+    title: 'Bantu pengunjung menemukan jawaban, langsung di website',
+    description:
+      'Tambahkan widget Asisten AI agar pengunjung dapat mencari informasi dari dokumen dan pengetahuan bisnis yang kamu siapkan di Bagdja Studio.',
   },
   {
     icon: 'team',
@@ -130,6 +139,7 @@ const iconPaths: Record<IconName, string[]> = {
   cart: ['M2.25 3h1.5l2.25 11.25h12.75l2.25-8.25H5.25', 'M8.25 18.75h.008', 'M16.5 18.75h.008'],
   orders: ['M8.25 6.75h12', 'M8.25 12h12', 'M8.25 17.25h12', 'M3.75 6.75h.008', 'M3.75 12h.008', 'M3.75 17.25h.008'],
   chat: ['M20.25 11.25a7.5 7.5 0 0 1-7.5 7.5H6l-3.75 2.25V11.25a7.5 7.5 0 0 1 7.5-7.5h3a7.5 7.5 0 0 1 7.5 7.5Z', 'M8.25 11.25h.008', 'M12 11.25h.008', 'M15.75 11.25h.008'],
+  assistant: ['M12 3.75 13.7 9.3l5.55 1.7-5.55 1.7L12 18.25l-1.7-5.55L4.75 11l5.55-1.7L12 3.75Z', 'm19 15 .65 1.85 1.85.65-1.85.65L19 20l-.65-1.85-1.85-.65 1.85-.65L19 15Z', 'm5 3 .5 1.5L7 5l-1.5.5L5 7l-.5-1.5L3 5l1.5-.5L5 3Z'],
   team: ['M16.5 20.25h5.25v-1.5a4.5 4.5 0 0 0-7.5-3.354', 'M16.5 20.25H7.5m9 0v-1.5c0-1.19-.464-2.271-1.22-3.079M7.5 20.25H2.25v-1.5a4.5 4.5 0 0 1 7.5-3.354', 'M7.5 20.25v-1.5c0-1.19.464-2.271 1.22-3.079m5.78-3.421a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z'],
   domain: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M3.6 9h16.8', 'M3.6 15h16.8', 'M12 3a15 15 0 0 1 0 18', 'M12 3a15 15 0 0 0 0 18'],
   android: ['M7.5 3.75h9a2.25 2.25 0 0 1 2.25 2.25v12a2.25 2.25 0 0 1-2.25 2.25h-9A2.25 2.25 0 0 1 5.25 18V6A2.25 2.25 0 0 1 7.5 3.75Z', 'M9.75 16.5h4.5', 'M10.5 6.75h3'],
@@ -291,6 +301,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#fbf9f6] text-[#2c2425]">
       <LandingNavbar />
+      <KnowledgeWidget context="landing" mobileOffsetBottom={0} />
 
       <main>
         <section className="relative px-5 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-36 lg:px-12 lg:pb-32">
@@ -585,8 +596,8 @@ export default function LandingPage() {
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-[#58494a]">Kontak</h2>
             <div className="mt-2 flex flex-col gap-1.5 sm:items-end">
-              <a className="transition hover:text-[#681c3c]" href="mailto:contact@bagdja.com">
-                contact@bagdja.com
+              <a className="transition hover:text-[#681c3c]" href="mailto:dev@bagdja.com">
+                dev@bagdja.com
               </a>
               <a className="transition hover:text-[#681c3c]" href="https://wa.me/6285188448383">
                 WhatsApp: 0851 8844 8383
