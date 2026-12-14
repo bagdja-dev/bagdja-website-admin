@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import type { LandingLocale } from '@/app/lib/landing-i18n';
 
 interface SubscriptionPlan {
   id: string;
@@ -22,7 +23,12 @@ const PERIOD_LABELS: Record<string, string> = {
   YEARLY: 'Tahunan',
 };
 
-function intervalLabel(interval: string, count: number): string {
+function intervalLabel(interval: string, count: number, locale: LandingLocale): string {
+  if (locale === 'en') {
+    const unit: Record<string, string> = { DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' };
+    const label = unit[interval] ?? interval.toLowerCase();
+    return count === 1 ? `/${label}` : `/${count} ${label}s`;
+  }
   const unit: Record<string, string> = {
     DAILY: 'hari',
     WEEKLY: 'minggu',
@@ -33,8 +39,8 @@ function intervalLabel(interval: string, count: number): string {
   return count === 1 ? `/${label}` : `/${count} ${label}`;
 }
 
-function formatPrice(price: number, currency: string): string {
-  return new Intl.NumberFormat('id-ID', {
+function formatPrice(price: number, currency: string, locale: LandingLocale): string {
+  return new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US', {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
@@ -84,7 +90,7 @@ function CheckIcon() {
   );
 }
 
-export function PublicPricingSection() {
+export function PublicPricingSection({ locale = 'id' }: { locale?: LandingLocale }) {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState('MONTHLY');
   const [loading, setLoading] = useState(true);
@@ -141,16 +147,18 @@ export function PublicPricingSection() {
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Harga & paket</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{locale === 'en' ? 'Pricing & plans' : 'Harga & paket'}</p>
             <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-5xl">
-              Pilih paket yang sesuai untuk bisnismu.
+              {locale === 'en' ? 'Choose a plan that fits your business.' : 'Pilih paket yang sesuai untuk bisnismu.'}
             </h2>
             <p className="mt-4 text-base leading-7 text-[#746963]">
-              Harga dan fitur ditampilkan langsung dari paket langganan Bagdja yang tersedia saat ini.
+              {locale === 'en'
+                ? 'Prices and features are displayed from the Bagdja subscription plans currently available.'
+                : 'Harga dan fitur ditampilkan langsung dari paket langganan Bagdja yang tersedia saat ini.'}
             </p>
           </div>
           {!loading && !error && availablePeriods.length > 1 && (
-            <div className="inline-flex w-fit flex-wrap rounded-xl border border-[#e5ddd5] bg-white p-1" role="tablist" aria-label="Periode paket">
+            <div className="inline-flex w-fit flex-wrap rounded-xl border border-[#e5ddd5] bg-white p-1" role="tablist" aria-label={locale === 'en' ? 'Plan period' : 'Periode paket'}>
               {availablePeriods.map((period) => {
                 const selected = activePeriod === period;
                 return (
@@ -168,7 +176,9 @@ export function PublicPricingSection() {
                         : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
                     }`}
                   >
-                    {PERIOD_LABELS[period] ?? period}
+                    {locale === 'en'
+                      ? period.charAt(0) + period.slice(1).toLowerCase()
+                      : (PERIOD_LABELS[period] ?? period)}
                   </button>
                 );
               })}
@@ -181,20 +191,20 @@ export function PublicPricingSection() {
             {error}
           </div>
         ) : loading ? (
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Memuat pilihan paket">
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={locale === 'en' ? 'Loading plans' : 'Memuat pilihan paket'}>
             {[0, 1, 2].map((item) => (
               <div key={item} className="h-64 animate-pulse rounded-[18px] border border-zinc-200 bg-white" />
             ))}
           </div>
         ) : availablePeriods.length === 0 ? (
           <div className="mt-8 rounded-[18px] border border-dashed border-[#d9cbc3] bg-white px-6 py-10 text-center">
-            <h3 className="text-lg font-bold text-[#352a2b]">Belum ada paket tersedia</h3>
-            <p className="mt-2 text-sm text-[#796e68]">Silakan cek kembali nanti untuk melihat pilihan paket.</p>
+            <h3 className="text-lg font-bold text-[#352a2b]">{locale === 'en' ? 'No plans available yet' : 'Belum ada paket tersedia'}</h3>
+            <p className="mt-2 text-sm text-[#796e68]">{locale === 'en' ? 'Please check again later for available plans.' : 'Silakan cek kembali nanti untuk melihat pilihan paket.'}</p>
           </div>
         ) : visiblePlans.length === 0 ? (
           <div className="mt-8 rounded-[18px] border border-dashed border-[#d9cbc3] bg-white px-6 py-10 text-center">
-            <h3 className="text-lg font-bold text-[#352a2b]">Belum ada paket untuk periode ini</h3>
-            <p className="mt-2 text-sm text-[#796e68]">Pilih periode lainnya untuk melihat paket tersedia.</p>
+            <h3 className="text-lg font-bold text-[#352a2b]">{locale === 'en' ? 'No plans for this period' : 'Belum ada paket untuk periode ini'}</h3>
+            <p className="mt-2 text-sm text-[#796e68]">{locale === 'en' ? 'Choose another period to view available plans.' : 'Pilih periode lainnya untuk melihat paket tersedia.'}</p>
           </div>
         ) : (
           <div
@@ -214,8 +224,8 @@ export function PublicPricingSection() {
                     {description && <p className="mt-1 text-sm leading-relaxed text-zinc-600">{description}</p>}
                   </div>
                   <p className="text-xl font-extrabold text-[#18181b]">
-                    {formatPrice(plan.price, plan.currency)}
-                    <span className="ml-1 text-xs font-medium text-zinc-500">{intervalLabel(plan.billingInterval, plan.intervalCount)}</span>
+                    {formatPrice(plan.price, plan.currency, locale)}
+                    <span className="ml-1 text-xs font-medium text-zinc-500">{intervalLabel(plan.billingInterval, plan.intervalCount, locale)}</span>
                   </p>
                   {features.length > 0 && (
                     <ul className="flex-1 space-y-2 border-t border-zinc-100 pt-3">
@@ -231,7 +241,7 @@ export function PublicPricingSection() {
                     href="/auth/login"
                     className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7a1e48] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#641838] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1e48] focus-visible:ring-offset-2"
                   >
-                    Pilih paket
+                    {locale === 'en' ? 'Choose plan' : 'Pilih paket'}
                   </Link>
                 </article>
               );

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { cookies, headers } from 'next/headers';
+import type { LandingLocale } from './lib/landing-i18n';
 
 import { KnowledgeWidget } from '@/components/knowledge-widget';
 import { LandingNavbar } from './components/landing-navbar';
@@ -168,7 +170,8 @@ function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: str
   );
 }
 
-function ProductPreview() {
+function ProductPreview({ locale = 'id' }: { locale?: LandingLocale }) {
+  const en = locale === 'en';
   return (
     <div
       id="contoh"
@@ -201,7 +204,7 @@ function ProductPreview() {
               <div className="flex gap-2 text-[9px] text-[#81766f] sm:gap-3">
                 <span>Katalog</span>
                 <span>Tentang</span>
-                <span>Kontak</span>
+                <span>{en ? 'Contact' : 'Kontak'}</span>
               </div>
             </div>
             <div className="m-2 flex min-h-24 items-end justify-between overflow-hidden rounded-xl bg-[#e5ded2] p-3 sm:m-3 sm:min-h-32 sm:p-4">
@@ -238,7 +241,7 @@ function ProductPreview() {
             <div className="rounded-2xl border border-[#eee7df] bg-white p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-semibold text-[#433337] sm:text-xs">Bagdja Studio</p>
-                <span className="rounded-full bg-[#f5e7e8] px-2 py-1 text-[8px] font-medium text-[#8b3d55]">Preview</span>
+                <span className="rounded-full bg-[#f5e7e8] px-2 py-1 text-[8px] font-medium text-[#8b3d55]">{en ? 'Preview' : 'Preview'}</span>
               </div>
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#f8f5f1] p-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#681c3c] shadow-sm">
@@ -262,7 +265,7 @@ function ProductPreview() {
 
             <div className="rounded-2xl border border-[#eee7df] bg-white p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold text-[#433337] sm:text-xs">Pesanan terbaru</p>
+                <p className="text-[10px] font-semibold text-[#433337] sm:text-xs">{en ? 'Latest orders' : 'Pesanan terbaru'}</p>
                 <span className="rounded-full bg-[#f5e7e8] px-2 py-1 text-[8px] font-medium text-[#8b3d55]">2 baru</span>
               </div>
               <div className="mt-3 space-y-2.5">
@@ -289,18 +292,135 @@ function ProductPreview() {
           <span aria-hidden="true">✓</span>
         </span>
         <div>
-          <p className="text-[9px] font-semibold text-[#443638]">Katalog dan pesanan</p>
-          <p className="text-[8px] text-[#93857d]">Dikelola dari satu tempat</p>
+          <p className="text-[9px] font-semibold text-[#443638]">{en ? 'Catalog and orders' : 'Katalog dan pesanan'}</p>
+          <p className="text-[8px] text-[#93857d]">{en ? 'Managed from one place' : 'Dikelola dari satu tempat'}</p>
         </div>
       </div>
     </div>
   );
 }
 
-export default function LandingPage() {
+export default function LandingRootPage() {
+  const localeHeader = headers().get('x-bagdja-website-locale');
+  const cookieLocale = cookies().get('bagdja_website_locale')?.value;
+  const locale: LandingLocale = localeHeader === 'en' || cookieLocale === 'en' ? 'en' : 'id';
+  return <LandingPage locale={locale} />;
+}
+
+function LandingPage({ locale = 'id' }: { locale?: LandingLocale }) {
+  const copy = locale === 'en'
+    ? {
+        heroEyebrow: 'Business websites for stores, services, and small teams',
+        heroTitle1: 'Not just selling on someone else’s platform.',
+        heroTitle2: 'Build a website for your business.',
+        heroLead: 'Create a website without coding, showcase products or services, and manage orders and customer conversations through Bagdja Studio.',
+        heroPrimary: 'Start building',
+        heroSecondary: 'Explore features',
+        startChip1: 'Visual editor',
+        startChip2: 'Catalog & checkout',
+        startChip3: 'Team & inbox',
+        problemEyebrow: 'A brand-owned channel',
+        problemTitle: 'Give your business a place of its own on the internet.',
+        problemLead: 'Social media and marketplaces can help customers find you. A business website gives them one place to understand your brand, see your offers, and choose how to transact.',
+        howEyebrow: 'How it works',
+        howTitle: 'From a business idea to a website ready to share.',
+        howLead: 'Start with your business needs, configure content and catalog, then manage what comes next in Studio.',
+        faqEyebrow: 'Frequently asked questions',
+        faqTitle: 'First, understand how Bagdja works.',
+        ctaEyebrow: 'Start with what you need',
+        ctaTitle: 'Build a digital presence that grows with your business.',
+        ctaLead: 'Set up a website, showcase your offers, and manage business activity from Bagdja Studio.',
+        ctaPrimary: 'Start building',
+        availableEyebrow: 'Available now',
+        availableTitle: 'Start with a website. Grow with the way your business works.',
+        availableLead: 'Bagdja features help you manage content, catalog, transactions, and collaboration in one place.',
+        androidTitle: 'Bring your website to the Play Store.',
+        androidLead: 'Configure app identity and signing, then build an APK for testing or an AAB release to upload to Google Play.',
+        androidNote: 'Bagdja prepares the AAB file; uploading and publishing through Play Console are handled by the app owner.',
+        androidBuildTitle: 'Application build',
+        androidBuildLead: 'Website to Android',
+        businessEyebrow: 'For varied needs',
+        businessTitle: 'One website foundation. Many ways to run a business.',
+        roadmapEyebrow: 'In development',
+        roadmapTitle: 'The next features are built from real business needs.',
+        roadmapLead: 'This is a roadmap, not a feature you can use yet. Status may change during development.',
+        roadmapBadge: 'Roadmap',
+      }
+    : {
+        heroEyebrow: 'Website bisnis untuk toko, jasa, dan tim kecil',
+        heroTitle1: 'Bukan cuma jualan di platform lain.',
+        heroTitle2: 'Bangun website untuk bisnismu sendiri.',
+        heroLead: 'Buat website tanpa coding, tampilkan katalog produk atau jasa, lalu kelola pesanan dan percakapan pelanggan melalui Bagdja Studio.',
+        heroPrimary: 'Mulai buat website',
+        heroSecondary: 'Jelajahi fitur',
+        startChip1: 'Editor visual',
+        startChip2: 'Katalog & checkout',
+        startChip3: 'Tim & Inbox',
+        problemEyebrow: 'Kanal milik brand',
+        problemTitle: 'Beri bisnismu tempat sendiri di internet.',
+        problemLead: 'Media sosial dan marketplace tetap bisa menjadi tempat pelanggan menemukanmu. Website bisnis memberi mereka satu tempat untuk mengenal brand, melihat penawaran, dan memilih cara bertransaksi.',
+        howEyebrow: 'Cara kerja',
+        howTitle: 'Dari ide bisnis ke website yang siap dibagikan.',
+        howLead: 'Mulai dengan kebutuhan bisnismu, atur konten dan katalog, lalu kelola aktivitas berikutnya melalui Studio.',
+        faqEyebrow: 'Pertanyaan umum',
+        faqTitle: 'Kenali dulu cara Bagdja bekerja.',
+        ctaEyebrow: 'Mulai dari yang kamu butuhkan',
+        ctaTitle: 'Buat ruang digital yang bisa tumbuh bersama bisnismu.',
+        ctaLead: 'Susun website, tampilkan penawaran, dan kelola aktivitas bisnis dari Bagdja Studio.',
+        ctaPrimary: 'Mulai buat website',
+        availableEyebrow: 'Yang tersedia sekarang',
+        availableTitle: 'Mulai dari website. Lanjutkan dengan cara bisnismu bekerja.',
+        availableLead: 'Fitur-fitur Bagdja dirancang untuk membantu mengelola konten, katalog, transaksi, dan kolaborasi dari satu tempat.',
+        androidTitle: 'Bawa websitemu ke Play Store.',
+        androidLead: 'Atur identitas aplikasi, signing, lalu buat APK untuk pengujian atau AAB release yang bisa kamu unggah ke Google Play melalui Play Console.',
+        androidNote: 'Bagdja menyiapkan file AAB; pengunggahan dan publikasi di Play Console dilakukan oleh pemilik aplikasi.',
+        androidBuildTitle: 'Build aplikasi',
+        androidBuildLead: 'Website ke Android',
+        businessEyebrow: 'Untuk beragam kebutuhan',
+        businessTitle: 'Satu fondasi website. Banyak cara menjalankan bisnis.',
+        roadmapEyebrow: 'Dalam pengembangan',
+        roadmapTitle: 'Fitur berikutnya dibangun dari kebutuhan nyata bisnis.',
+        roadmapLead: 'Ini adalah roadmap, bukan fitur yang sudah bisa digunakan. Status dapat berubah seiring pengembangan.',
+        roadmapBadge: 'Roadmap',
+      };
+
+  const activeFeaturesCopy = locale === 'en'
+    ? [
+        { icon: 'layout' as IconName, eyebrow: 'Website & content', title: 'Build a look that feels like your brand', description: 'Manage pages, sections, colors, and content through a visual editor. Add FAQs, blog posts, and location information.' },
+        { icon: 'catalog' as IconName, eyebrow: 'Catalog', title: 'Products, services, and packages in one catalog', description: 'Show photos, descriptions, categories, prices, and variants so customers understand what you offer.' },
+        { icon: 'cart' as IconName, eyebrow: 'Transactions', title: 'Choose the right ordering flow', description: 'Direct customers to an external link or use cart, checkout, and payment options configured for your products.' },
+        { icon: 'orders' as IconName, eyebrow: 'Orders', title: 'Track order progress clearly', description: 'Monitor transactions and manage fulfillment steps from processing to completion.' },
+        { icon: 'chat' as IconName, eyebrow: 'Inbox', title: 'Customer conversations in one workspace', description: 'Respond to customer conversations in Bagdja Studio and connect team work with business context.' },
+        { icon: 'assistant' as IconName, eyebrow: 'AI Assistant', title: 'Help visitors find answers directly on your website', description: 'Add an AI Assistant widget so visitors can find information from documents and business knowledge in Bagdja Studio.' },
+        { icon: 'team' as IconName, eyebrow: 'Collaboration', title: 'Manage your website with a team', description: 'Invite team members and assign owner, admin, editor, or viewer roles.' },
+        { icon: 'domain' as IconName, eyebrow: 'Website address', title: 'Use a domain that represents your brand', description: 'Configure your website domain in settings. Availability depends on DNS and domain setup.' },
+      ]
+    : null;
+
+  const businessTypesCopy = locale === 'en'
+    ? ['Online store', 'Services', 'Custom projects & orders', 'Events & communities', 'Digital products', 'Business profile']
+    : businessTypes;
+
+  const faqsCopy: [string, string][] = locale === 'en'
+    ? [
+        ['Do I need to know how to code?', 'No. Manage pages and content through the visual editor, then manage your catalog in Bagdja Studio.'],
+        ['Is the website only for physical products?', 'No. Bagdja supports product and service catalogs, custom orders, gatherings, digital products, and business profiles.'],
+        ['Must every product use Bagdja checkout?', 'No. Transaction methods can differ per product: use an external link or website checkout, depending on product configuration.'],
+        ['Which features are being developed?', 'Scheduling and booking, rental asset management, and tickets and venues are planned. These features are not yet available.'],
+        ['Can I use my own domain?', 'Custom domain settings are available. Connection depends on DNS configuration and the domain you use.'],
+      ]
+    : faqs.map((faq) => [faq.question, faq.answer] as [string, string]);
+
+  const roadmapFeaturesCopy = locale === 'en'
+    ? [
+        { icon: 'calendar' as IconName, title: 'Scheduling & booking', description: 'Customers choose a time based on business hours, staff, or available rooms.' },
+        { icon: 'rental' as IconName, title: 'Assets & rentals', description: 'Manage rental periods, unit availability, and asset tracking in one flow.' },
+        { icon: 'ticket' as IconName, title: 'Tickets & venues', description: 'Support ticket sales by type, quota, location, and check-in.' },
+      ]
+    : roadmapFeatures;
   return (
     <div className="min-h-screen overflow-hidden bg-[#fbf9f6] text-[#2c2425]">
-      <LandingNavbar />
+      <LandingNavbar locale={locale} />
       <KnowledgeWidget context="landing" mobileOffsetBottom={0} />
 
       <main>
@@ -310,18 +430,18 @@ export default function LandingPage() {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#e8ded6] bg-white/80 px-3.5 py-2 text-xs font-medium text-[#695c57] shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#6d8b63]" />
-                Website bisnis untuk toko, jasa, dan tim kecil
+                {copy.heroEyebrow}
               </div>
 
               <h1 className="mt-7 text-[clamp(2.65rem,6.1vw,5.25rem)] font-semibold leading-[0.99] tracking-[-0.065em] text-[#2b2425]">
-                Bukan cuma jualan di platform lain.
+                {copy.heroTitle1}
                 <span className="mt-1 block font-normal italic text-[#681c3c]">
-                  Bangun website untuk bisnismu sendiri.
+                  {copy.heroTitle2}
                 </span>
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-7 text-[#716864] sm:text-lg sm:leading-8">
-                Buat website tanpa coding, tampilkan katalog produk atau jasa, lalu kelola pesanan dan percakapan pelanggan melalui Bagdja Studio.
+                {copy.heroLead}
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -329,25 +449,25 @@ export default function LandingPage() {
                   href="/auth/login"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#681c3c] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(104,28,60,0.7)] transition hover:bg-[#53142f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#681c3c] focus-visible:ring-offset-2"
                 >
-                  Mulai buat website
+                  {copy.heroPrimary}
                   <Icon name="arrow" className="h-4 w-4" />
                 </Link>
                 <a
                   href="#fitur"
                   className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#cfc5bd] bg-white/70 px-6 py-3.5 text-sm font-medium text-[#473c39] transition hover:border-[#8e7c72] hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#681c3c] focus-visible:ring-offset-2"
                 >
-                  Jelajahi fitur
+                  {copy.heroSecondary}
                 </a>
               </div>
 
               <div className="mt-7 flex flex-wrap gap-2 text-xs text-[#796e67]">
-                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">Editor visual</span>
-                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">Katalog & checkout</span>
-                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">Tim & Inbox</span>
+                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">{copy.startChip1}</span>
+                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">{copy.startChip2}</span>
+                <span className="rounded-full border border-[#e8ded6] bg-white/70 px-3 py-2">{copy.startChip3}</span>
               </div>
             </div>
 
-            <ProductPreview />
+            <ProductPreview locale={locale} />
           </div>
         </section>
 
@@ -366,21 +486,27 @@ export default function LandingPage() {
         <section className="px-5 py-20 sm:px-8 sm:py-28">
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Kanal milik brand</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{copy.problemEyebrow}</p>
               <h2 className="mt-4 max-w-xl text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-5xl">
-                Beri bisnismu tempat sendiri di internet.
+                {copy.problemTitle}
               </h2>
             </div>
             <p className="max-w-2xl text-base leading-7 text-[#746963] sm:text-lg sm:leading-8">
-              Media sosial dan marketplace tetap bisa menjadi tempat pelanggan menemukanmu. Website bisnis memberi mereka satu tempat untuk mengenal brand, melihat penawaran, dan memilih cara bertransaksi.
+              {copy.problemLead}
             </p>
           </div>
           <div className="mx-auto mt-10 grid max-w-6xl gap-4 sm:grid-cols-3">
-            {[
-              ['Info bisnis lebih tertata', 'Satukan halaman, katalog, FAQ, artikel, dan lokasi dalam website yang bisa kamu kelola.'],
-              ['Pilihan transaksi yang sesuai', 'Arahkan pelanggan ke checkout website atau tautan eksternal sesuai kebutuhan produk.'],
-              ['Pekerjaan lebih terorganisir', 'Pantau pesanan, percakapan, dan pekerjaan tim lewat Bagdja Studio.'],
-            ].map(([title, description], index) => (
+            {(locale === 'en'
+              ? [
+                  ['Better-organized business information', 'Bring pages, catalog, FAQs, articles, and locations together in one website you can manage.'],
+                  ['The right transaction options', 'Direct customers to website checkout or external links according to product needs.'],
+                  ['More organized work', 'Monitor orders, conversations, and team work through Bagdja Studio.'],
+                ]
+              : [
+                  ['Info bisnis lebih tertata', 'Satukan halaman, katalog, FAQ, artikel, dan lokasi dalam website yang bisa kamu kelola.'],
+                  ['Pilihan transaksi yang sesuai', 'Arahkan pelanggan ke checkout website atau tautan eksternal sesuai kebutuhan produk.'],
+                  ['Pekerjaan lebih terorganisir', 'Pantau pesanan, percakapan, dan pekerjaan tim lewat Bagdja Studio.'],
+                ]).map(([title, description], index) => (
               <article key={title} className="rounded-2xl border border-[#ece4dc] bg-white p-6 sm:p-7">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e9e9] text-sm font-semibold text-[#7d3551]">
                   0{index + 1}
@@ -395,17 +521,17 @@ export default function LandingPage() {
         <section id="fitur" className="scroll-mt-24 bg-[#f4efe9] px-5 py-20 sm:px-8 sm:py-28">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Yang tersedia sekarang</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{copy.availableEyebrow}</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-5xl">
-                Mulai dari website. Lanjutkan dengan cara bisnismu bekerja.
+                {copy.availableTitle}
               </h2>
               <p className="mt-4 text-base leading-7 text-[#746963]">
-                Fitur-fitur Bagdja dirancang untuk membantu mengelola konten, katalog, transaksi, dan kolaborasi dari satu tempat.
+                {copy.availableLead}
               </p>
             </div>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {activeFeatures.map((feature) => (
+              {(activeFeaturesCopy ?? activeFeatures).map((feature) => (
                 <article key={feature.title} className="rounded-2xl border border-[#e8dfd7] bg-[#fbf9f6] p-6 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-32px_rgba(61,42,44,0.55)] sm:p-7">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f3e5e5] text-[#752d4a]">
                     <Icon name={feature.icon} className="h-5 w-5" />
@@ -426,13 +552,13 @@ export default function LandingPage() {
                     Aplikasi Android
                   </div>
                   <h3 className="mt-5 text-2xl font-semibold leading-tight tracking-[-0.04em] sm:text-3xl">
-                    Bawa websitemu ke Play Store.
+                    {copy.androidTitle}
                   </h3>
                   <p className="mt-3 max-w-xl text-sm leading-6 text-[#f0dfe1]">
-                    Atur identitas aplikasi, signing, lalu buat APK untuk pengujian atau AAB release yang bisa kamu unggah ke Google Play melalui Play Console.
+                    {copy.androidLead}
                   </p>
                   <p className="mt-3 text-xs leading-5 text-[#e2c6cd]">
-                    Bagdja menyiapkan file AAB; pengunggahan dan publikasi di Play Console dilakukan oleh pemilik aplikasi.
+                    {copy.androidNote}
                   </p>
                 </div>
 
@@ -443,8 +569,8 @@ export default function LandingPage() {
                         <Icon name="android" className="h-5 w-5" />
                       </span>
                       <div>
-                        <p className="text-xs font-semibold">Build aplikasi</p>
-                        <p className="mt-0.5 text-[10px] text-[#e5cbd2]">Website ke Android</p>
+                        <p className="text-xs font-semibold">{copy.androidBuildTitle}</p>
+                        <p className="mt-0.5 text-[10px] text-[#e5cbd2]">{copy.androidBuildLead}</p>
                       </div>
                     </div>
                     <span className="rounded-full bg-[#dbe8d5] px-2 py-1 text-[9px] font-semibold text-[#3d5a39]">AAB</span>
@@ -466,22 +592,28 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <div className="grid gap-5 sm:grid-cols-[0.8fr_1.2fr] sm:items-end">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Cara kerja</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{copy.howEyebrow}</p>
                 <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-5xl">
-                  Dari ide bisnis ke website yang siap dibagikan.
+                  {copy.howTitle}
                 </h2>
               </div>
               <p className="max-w-xl text-base leading-7 text-[#746963] sm:justify-self-end">
-                Mulai dengan kebutuhan bisnismu, atur konten dan katalog, lalu kelola aktivitas berikutnya melalui Studio.
+                {copy.howLead}
               </p>
             </div>
 
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
-              {[
-                ['01', 'Pilih kebutuhan bisnis', 'Mulai dari toko online, jasa, pesanan custom, atau tipe usaha lain yang tersedia.'],
-                ['02', 'Atur website & katalog', 'Sesuaikan tampilan, isi informasi bisnis, lalu tambahkan produk atau layanan.'],
-                ['03', 'Bagikan dan kelola', 'Bagikan website ke pelanggan, pantau pesanan, dan ajak tim ikut mengelola.'],
-              ].map(([step, title, description]) => (
+              {(locale === 'en'
+                ? [
+                    ['01', 'Choose your business needs', 'Start with an online store, services, custom orders, or another available business type.'],
+                    ['02', 'Configure website & catalog', 'Customize the appearance, enter business information, and add products or services.'],
+                    ['03', 'Share and manage', 'Share the website with customers, monitor orders, and invite your team to help manage it.'],
+                  ]
+                : [
+                    ['01', 'Pilih kebutuhan bisnis', 'Mulai dari toko online, jasa, pesanan custom, atau tipe usaha lain yang tersedia.'],
+                    ['02', 'Atur website & katalog', 'Sesuaikan tampilan, isi informasi bisnis, lalu tambahkan produk atau layanan.'],
+                    ['03', 'Bagikan dan kelola', 'Bagikan website ke pelanggan, pantau pesanan, dan ajak tim ikut mengelola.'],
+                  ]).map(([step, title, description]) => (
                 <li key={step} className="relative rounded-2xl border border-[#ece4dc] bg-white p-6 sm:p-7">
                   <span className="text-sm font-semibold tracking-[0.12em] text-[#8b4b5e]">{step}</span>
                   <h3 className="mt-6 text-xl font-semibold tracking-tight text-[#352a2b]">{title}</h3>
@@ -496,13 +628,13 @@ export default function LandingPage() {
         <section id="bisnis" className="scroll-mt-24 bg-[#332328] px-5 py-20 text-[#fbf7f2] sm:px-8 sm:py-24">
           <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[0.9fr_1.1fr] md:items-center">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e2b9bc]">Untuk beragam kebutuhan</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e2b9bc]">{copy.businessEyebrow}</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-4xl">
-                Satu fondasi website. Banyak cara menjalankan bisnis.
+                {copy.businessTitle}
               </h2>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              {businessTypes.map((type) => (
+              {businessTypesCopy.map((type) => (
                 <span key={type} className="rounded-full border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm text-[#f3e9e4]">
                   {type}
                 </span>
@@ -515,23 +647,23 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Dalam pengembangan</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{copy.roadmapEyebrow}</p>
                 <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-5xl">
-                  Fitur berikutnya dibangun dari kebutuhan nyata bisnis.
+                  {copy.roadmapTitle}
                 </h2>
               </div>
               <p className="max-w-sm text-sm leading-6 text-[#796e68]">
-                Ini adalah roadmap, bukan fitur yang sudah bisa digunakan. Status dapat berubah seiring pengembangan.
+                {copy.roadmapLead}
               </p>
             </div>
             <div className="mt-9 grid gap-4 md:grid-cols-3">
-              {roadmapFeatures.map((feature) => (
+              {roadmapFeaturesCopy.map((feature) => (
                 <article key={feature.title} className="rounded-2xl border border-dashed border-[#d9cbc3] bg-[#fbf9f6] p-6">
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0e9e2] text-[#806e65]">
                       <Icon name={feature.icon} />
                     </span>
-                    <span className="rounded-full bg-[#f2e7dc] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#876546]">Roadmap</span>
+                    <span className="rounded-full bg-[#f2e7dc] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#876546]">{copy.roadmapBadge}</span>
                   </div>
                   <h3 className="mt-5 text-lg font-semibold text-[#443638]">{feature.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-[#796e68]">{feature.description}</p>
@@ -541,46 +673,48 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <PublicPricingSection />
+        <PublicPricingSection locale={locale} />
 
         <section id="faq" className="scroll-mt-24 bg-[#f4efe9] px-5 py-20 sm:px-8 sm:py-28">
           <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[0.75fr_1.25fr]">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">Pertanyaan umum</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b4b5e]">{copy.faqEyebrow}</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#33292a] sm:text-4xl">
-                Kenali dulu cara Bagdja bekerja.
+                {copy.faqTitle}
               </h2>
             </div>
             <div className="divide-y divide-[#e2d9d1] border-y border-[#e2d9d1]">
-              {faqs.map((faq) => (
-                <details key={faq.question} className="group py-5">
+              {faqsCopy.map(([question, answer]) => {
+                return (
+                <details key={question} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold text-[#433638] marker:hidden">
-                    {faq.question}
+                    {question}
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#d8cbc2] text-[#785268] transition group-open:rotate-45" aria-hidden="true">
                       +
                     </span>
                   </summary>
-                  <p className="max-w-2xl pr-10 pt-3 text-sm leading-6 text-[#756a64]">{faq.answer}</p>
+                  <p className="max-w-2xl pr-10 pt-3 text-sm leading-6 text-[#756a64]">{answer}</p>
                 </details>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
 
         <section className="px-5 py-20 sm:px-8 sm:py-28">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-[28px] bg-[#681c3c] px-6 py-12 text-center text-white sm:px-14 sm:py-16">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8c9cd]">Mulai dari yang kamu butuhkan</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8c9cd]">{copy.ctaEyebrow}</p>
             <h2 className="mx-auto mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl">
-              Buat ruang digital yang bisa tumbuh bersama bisnismu.
+              {copy.ctaTitle}
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[#f0dfe1] sm:text-base">
-              Susun website, tampilkan penawaran, dan kelola aktivitas bisnis dari Bagdja Studio.
+              {copy.ctaLead}
             </p>
             <Link
               href="/auth/login"
               className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#fbf7f2] px-6 py-3 text-sm font-semibold text-[#5b1935] transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#681c3c]"
             >
-              Mulai buat website
+              {copy.ctaPrimary}
               <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </div>
@@ -591,10 +725,10 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 text-sm text-[#796e68] sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="font-semibold text-[#403336]">Bagdja Website</p>
-            <p className="mt-2 text-xs">Website bisnis dan pengelolaan dalam satu tempat.</p>
+            <p className="mt-2 text-xs">{locale === 'en' ? 'Business websites and management in one place.' : 'Website bisnis dan pengelolaan dalam satu tempat.'}</p>
           </div>
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-[#58494a]">Kontak</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-[#58494a]">{locale === 'en' ? 'Contact' : 'Kontak'}</h2>
             <div className="mt-2 flex flex-col gap-1.5 sm:items-end">
               <a className="transition hover:text-[#681c3c]" href="mailto:dev@bagdja.com">
                 dev@bagdja.com
