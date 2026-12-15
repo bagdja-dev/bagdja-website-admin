@@ -45,7 +45,7 @@ export function AskTab({ websiteId, suggestions }: { websiteId: string; suggesti
     <div className="flex flex-col gap-4">
       <Card
         title="Uji tanya"
-        description="Coba pertanyaan yang biasa ditanyakan pengunjung. Jawaban hanya diambil dari dokumen yang sudah berstatus Siap."
+        description="Coba pertanyaan yang biasa ditanyakan pengunjung. Jawaban diambil dari dokumen berstatus Siap dan data toko (produk, ongkir, paket acara)."
       >
         <form
           className="flex flex-col gap-3"
